@@ -11,6 +11,11 @@ et construit la charge de chaque jour, avec toutes les séances :
 
 Puis le modèle forme / fatigue : CTL (42 j), ATL (7 j), TSB = CTL - ATL.
 
+Pour la prévention du risque (page "Fatigue et risque" de l'app), trois marqueurs de réponse par jour :
+- indice de Hooper (questionnaire du matin, données fictives)
+- coût perçu = sRPE / TSS : la même charge ressentie plus dure
+- efficacité = NP / FC moyenne sur les sorties comparables (vélo, >= 1 h, IF entre 0.55 et 0.80)
+
 Sortie : evolution/evolution.json
 """
 
@@ -27,6 +32,7 @@ FICHIER_INTERNE = RACINE / "charge_interne" / "charge_interne.json"
 FICHIER_SORTIE = Path(__file__).resolve().parent / "evolution.json"
 
 TAU_CTL, TAU_ATL = 42, 7
+IF_ENDURANCE = (0.55, 0.80)   # sorties d'endurance, comparables entre elles pour l'efficacité
 TYPES = ["velo", "velo_fc", "autre"]
 
 
@@ -38,8 +44,8 @@ def lire(fichier):
 def seances_cycliste(externe, interne):
     """Une ligne par séance avec son TSS (puissance) et son TRIMP (FC)."""
     e = pd.DataFrame(externe["seances"])[["seance", "date", "annee", "sport", "duree_s", "duree_h",
-                                          "a_puissance", "a_fc", "TSS"]]
-    i = pd.DataFrame(interne["seances"])[["seance", "sport", "trimp_edwards", "srpe_charge"]]
+                                          "a_puissance", "a_fc", "TSS", "IF", "np", "hr_moy"]]
+    i = pd.DataFrame(interne["seances"])[["seance", "sport", "trimp_edwards", "srpe_charge", "hooper_index"]]
     s = e.merge(i, on=["seance", "sport"], how="left")
     s["date"] = pd.to_datetime(s["date"])
     return s
@@ -71,6 +77,27 @@ def forme_fatigue(charge):
     return ctl, atl, tsb
 
 
+def marqueurs(s, jours):
+    """Marqueurs de réponse par jour (vides les jours sans mesure)."""
+    jour = s["date"].dt.normalize()
+
+    # Hooper : une réponse par jour (la même sur toutes les séances du jour)
+    hooper = s["hooper_index"].groupby(jour).first()
+
+    # coût perçu : sRPE / TSS, sur les séances qui ont les deux
+    # (seulement les jours d'au moins 30 TSS : avec une toute petite charge le rapport explose)
+    ok = s["srpe_charge"].notna() & (s["tss_retenu"] > 0)
+    srpe_jour = s.loc[ok, "srpe_charge"].groupby(jour[ok]).sum()
+    tss_jour = s.loc[ok, "tss_retenu"].groupby(jour[ok]).sum()
+    cout = (srpe_jour / tss_jour)[tss_jour >= 30]
+
+    # efficacité : watts par battement sur les sorties d'endurance d'au moins une heure
+    comparable = (s["sport"] == "velo") & s["a_puissance"] & s["a_fc"] & (s["duree_h"] >= 1)                  & s["IF"].between(*IF_ENDURANCE)
+    efficacite = (s.loc[comparable, "np"] / s.loc[comparable, "hr_moy"]).groupby(jour[comparable]).mean()
+
+    return pd.DataFrame({"hooper": hooper, "cout_percu": cout, "efficacite": efficacite}).reindex(jours)
+
+
 def quotidien(s):
     """Une ligne par jour, jours sans séance à 0 (ils font baisser la forme et la fatigue)."""
     jour = s["date"].dt.normalize()
@@ -78,7 +105,7 @@ def quotidien(s):
     d["heures"] = s["duree_h"].groupby(jour).sum()
     d = d.asfreq("D", fill_value=0)
     d["ctl"], d["atl"], d["tsb"] = forme_fatigue(d[TYPES].sum(axis=1))
-    return d
+    return d.join(marqueurs(s, d.index))
 
 
 def main():
@@ -113,6 +140,9 @@ def main():
                 "ctl": d["ctl"].round(1).tolist(),
                 "atl": d["atl"].round(1).tolist(),
                 "tsb": d["tsb"].round(1).tolist(),
+                "hooper": d["hooper"].replace({np.nan: None}).tolist(),
+                "cout_percu": d["cout_percu"].round(2).replace({np.nan: None}).tolist(),
+                "efficacite": d["efficacite"].round(3).replace({np.nan: None}).tolist(),
             },
         }
 

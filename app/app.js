@@ -19,7 +19,12 @@ function current() {
   return cyclists.find(c => c.id === select.value);
 }
 
-// chaque page redessine ses graphes ici à partir de current()
+// une fonction de dessin par page ; on ne dessine que la page affichée
+// (un graphe dessiné dans une page cachée n'a pas de largeur)
+const dessins = { profil: drawProfil, externe: drawExterne, interne: drawInterne, evolution: drawEvolution,
+                  risque: drawRisque };
+let pageCourante = pages[0].id;
+
 function render() {
   const c = current();
   document.querySelector('.who').textContent =
@@ -27,10 +32,7 @@ function render() {
   document.querySelector('.print-name').textContent = `${c.label} (${c.weight_kg} kg)`;
   document.querySelector('.print-date').textContent = 'Édité le ' + new Date().toLocaleDateString('fr-FR');
 
-  drawProfil(c);
-  drawExterne(c);
-  drawInterne(c);
-  drawEvolution(c);
+  dessins[pageCourante](c);
 }
 
 // navigation : une page par section
@@ -40,18 +42,21 @@ function show() {
 
   pages.forEach(p => p.hidden = p.id !== id);
   links.forEach(a => a.classList.toggle('active', a.hash === '#' + id));
+
+  pageCourante = id;
+  render();
 }
 
-// export PDF : on affiche toutes les pages, on redimensionne les graphes, puis l'impression du navigateur
+// export PDF : on affiche toutes les pages, on les dessine toutes, puis l'impression du navigateur
 // ("Enregistrer au format PDF" dans la fenêtre d'impression)
 function preparerImpression() {
   document.body.classList.add('printing');
-  Object.values(charts).forEach(ch => ch.resize());
+  Object.values(dessins).forEach(dessin => dessin(current()));
 }
 
 function finirImpression() {
   document.body.classList.remove('printing');
-  Object.values(charts).forEach(ch => ch.resize());
+  render();
 }
 
 document.getElementById('pdf').addEventListener('click', () => {
@@ -63,4 +68,3 @@ window.addEventListener('afterprint', finirImpression);
 
 window.addEventListener('hashchange', show);
 show();
-render();

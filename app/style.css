@@ -61,6 +61,14 @@ main h3 { margin: 1.5rem 0 .3rem; font-size: 1rem; }
 
 .print-only { display: none; }
 
+.reglages { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; font-size: .9rem; }
+.reglages input { vertical-align: middle; }
+
+table { border-collapse: collapse; font-size: .9rem; }
+th, td { text-align: left; padding: .3rem .8rem .3rem 0; border-bottom: 1px solid #ddd; }
+.issue-récupéré { color: #1baf7a; }
+.issue-non-récupéré { color: #d03b3b; font-weight: 600; }
+
 @media (max-width: 700px) {
   body { flex-direction: column; }
   nav { width: auto; }
@@ -81,4 +89,5 @@ body.printing .print-only { display: block; }
   main section + section { break-before: page; }
   .print-only { display: block; }
   canvas { max-width: 100%; break-inside: avoid; }
+  .reglages input { display: none; }
 }

@@ -18,6 +18,7 @@
     <a href="#externe">Charge externe</a>
     <a href="#interne">Charge interne et psy</a>
     <a href="#evolution">Évolution</a>
+    <a href="#risque">Fatigue et risque</a>
 
     <button id="pdf">Exporter en PDF</button>
   </nav>
@@ -72,6 +73,37 @@
       <p id="evolution-info" class="small"></p>
       <div class="bloc"><canvas id="evolution-chart"></canvas></div>
     </section>
+
+    <section id="risque">
+      <h2>Fatigue et risque</h2>
+      <p class="small">Feu orange : charge élevée (TSB sous le seuil ou monotonie au-dessus) et des marqueurs de
+        réponse dégradés (2 par défaut) par rapport aux 28 jours précédents du coureur. Feu rouge : 7 à 14 jours après un épisode orange,
+        les marqueurs ne sont toujours pas revenus (fatigue non fonctionnelle possible). C'est une alerte pour en parler
+        avec le coureur, pas un diagnostic. Hooper et RPE sont des données fictives.</p>
+      <div class="reglages">
+        <label>TSB sous <input type="range" id="seuil-tsb" min="-60" max="0" step="5" value="-30"> <b></b></label>
+        <label>Monotonie au-dessus de <input type="range" id="seuil-mono" min="1" max="3" step="0.1" value="2"> <b></b></label>
+        <label>Marqueur dégradé si z au-dessus de <input type="range" id="seuil-z" min="0.5" max="2" step="0.1" value="1"> <b></b></label>
+        <label>Marqueurs dégradés, au moins <input type="range" id="seuil-nb" min="1" max="3" step="1" value="2"> <b></b></label>
+      </div>
+      <p id="risque-info"></p>
+      <div class="bloc">
+        <h3>Fraîcheur (TSB) et feu du jour</h3>
+        <canvas id="risque-feu"></canvas>
+      </div>
+      <div class="bloc">
+        <h3>Marqueurs de réponse (z-score, plus haut = moins bien)</h3>
+        <canvas id="risque-marqueurs"></canvas>
+      </div>
+      <div class="bloc">
+        <h3>Monotonie de la charge (7 derniers jours)</h3>
+        <canvas id="risque-monotonie"></canvas>
+      </div>
+      <div class="bloc">
+        <h3>Épisodes de fatigue</h3>
+        <table id="risque-episodes"></table>
+      </div>
+    </section>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -81,6 +113,7 @@
   <script src="externe.js"></script>
   <script src="interne.js"></script>
   <script src="evolution.js"></script>
+  <script src="risque.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
